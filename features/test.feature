@@ -281,6 +281,52 @@ Feature: Test this extension
       | key      | value  |
       | (jq).[0] | orange |
 
+  Scenario: Test initial state with string from the initial state document
+    When set the response to:
+      """
+      <html>
+        <body>
+          <script type="application/json" id="initial-state">{"core":{"config":{"version":"1"}},"appid":{"string":"default"}}</script>
+        </body>
+      </html>
+      """
+    And sending "POST" to "/"
+    Then the response should contain the initial state "appid-string" with the following values:
+      """
+      default
+      """
+
+  Scenario: Test initial state with json from the initial state document
+    When set the response to:
+      """
+      <html>
+        <body>
+          <script type="application/json" id="initial-state">{"appid":{"json-object":{"fruit":"orange"}}}</script>
+        </body>
+      </html>
+      """
+    And sending "POST" to "/"
+    Then the response should contain the initial state "appid-json-object" with the following values:
+      """
+      {
+        "fruit": "orange"
+      }
+      """
+
+  Scenario: Test initial state using jq from the initial state document
+    When set the response to:
+      """
+      <html>
+        <body>
+          <script type="application/json" id="initial-state">{"appid":{"json-array":["orange"]}}</script>
+        </body>
+      </html>
+      """
+    And sending "POST" to "/"
+    Then the response should contain the initial state "appid-json-array" json that match with:
+      | key      | value  |
+      | (jq).[0] | orange |
+
   Scenario: Test list app directory with success
     When run the bash command "ls <appRootDir>" with result code 0
     Then the output of the last command should contain the following text:
