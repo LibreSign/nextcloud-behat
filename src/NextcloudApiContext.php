@@ -603,21 +603,7 @@ class NextcloudApiContext implements Context {
 
 	#[Given('the response should contain the initial state :name with the following values:')]
 	public function theResponseShouldContainTheInitialStateWithTheFollowingValues(string $name, DocString $expected): void {
-		$this->response->getBody()->seek(0);
-		$html = $this->response->getBody()->getContents();
-		$dom = new DOMDocument();
-		// https://www.php.net/manual/en/domdocument.loadhtml.php#95463
-		libxml_use_internal_errors(true);
-		if (empty($html) || !$dom->loadHTML($html)) {
-			throw new \Exception('The response is not HTML');
-		}
-		$element = $dom->getElementById('initial-state-' . $name);
-		if (!$element) {
-			throw new \Exception('Initial state not found: ' . $name);
-		}
-		$base64 = $element->getAttribute('value');
-		$actual = base64_decode($base64);
-		$actual = $this->parseText($actual);
+		$actual = $this->parseText($this->getInitialStateFromResponse($name));
 		$expected = $this->parseText((string)$expected);
 		if ($this->isJson($expected)) {
 			$this->assertJsonSemanticallyEquals($expected, $actual, 'Initial state ' . $name);
@@ -632,23 +618,35 @@ class NextcloudApiContext implements Context {
 
 	#[Given('the response should contain the initial state :name json that match with:')]
 	public function theResponseShouldContainTheInitialStateJsonThatMatchWith(string $name, DataTable $table): void {
+		$actual = $this->parseText($this->getInitialStateFromResponse($name));
+		$expectedValues = $table->asMaps();
+		$this->jsonStringMatchWith($actual, $expectedValues);
+	}
+
+	private function getInitialStateFromResponse(string $name): string {
 		$this->response->getBody()->seek(0);
 		$html = $this->response->getBody()->getContents();
 		$dom = new DOMDocument();
-		// https://www.php.net/manual/en/domdocument.loadhtml.php#95463
 		libxml_use_internal_errors(true);
 		if (empty($html) || !$dom->loadHTML($html)) {
 			throw new \Exception('The response is not HTML');
 		}
-		$element = $dom->getElementById('initial-state-' . $name);
-		if (!$element) {
+		$initialStateDocument = $dom->getElementById('initial-state');
+		if ($initialStateDocument) {
+			$statesByApp = json_decode($initialStateDocument->textContent, false, 512, JSON_THROW_ON_ERROR);
+			foreach (get_object_vars($statesByApp) as $appId => $states) {
+				foreach (get_object_vars($states) as $key => $value) {
+					if ($appId . '-' . $key === $name) {
+						return json_encode($value, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION);
+					}
+				}
+			}
+		}
+		$legacyElement = $dom->getElementById('initial-state-' . $name);
+		if (!$legacyElement) {
 			throw new \Exception('Initial state not found: ' . $name);
 		}
-		$base64 = $element->getAttribute('value');
-		$actual = base64_decode($base64);
-		$actual = $this->parseText($actual);
-		$expectedValues = $table->asMaps();
-		$this->jsonStringMatchWith($actual, $expectedValues);
+		return base64_decode($legacyElement->getAttribute('value'));
 	}
 
 	#[Given('the following :appId app config is set')]
