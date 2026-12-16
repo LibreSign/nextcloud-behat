@@ -317,7 +317,7 @@ class NextcloudApiContext implements Context {
 		if (!preg_match('/^(?:(d|nc|oc):)?([A-Za-z_][A-Za-z0-9_.-]*)$/D', $property, $matches)) {
 			throw new \InvalidArgumentException('Invalid WebDAV property name: ' . $property);
 		}
-		$namespace = ($matches[1] ?? '') !== '' ? $matches[1] : 'nc';
+		$namespace = $matches[1] !== '' ? $matches[1] : 'nc';
 		$name = $matches[2];
 
 		Assert::eq($this->response->getStatusCode(), 207, 'Expected WebDAV HTTP 207 Multi-Status');
@@ -844,7 +844,10 @@ class NextcloudApiContext implements Context {
 		$this->sendOCSRequest('DELETE', '/cloud/users/' . $user);
 		$this->setCurrentUser($currentUser);
 
-		unset(self::$createdUsers[array_search($user, self::$createdUsers, true)]);
+		$createdUserKey = array_search($user, self::$createdUsers, true);
+		if ($createdUserKey !== false) {
+			unset(self::$createdUsers[$createdUserKey]);
+		}
 
 		return $this->response;
 	}
