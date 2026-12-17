@@ -1,3 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<files psalm-version="6.5.0@38fc8444edf0cebc9205296ee6e30e906ade783b">
+<files psalm-version="7.42.0@deecc8e86e48a33d1e9f6ac199041085344def1d">
+  <file src="src/NextcloudApiContext.php">
+    <TaintedSSRF>
+      <code><![CDATA[$fullUrl]]></code>
+      <code><![CDATA[$fullUrl]]></code>
+    </TaintedSSRF>
+  </file>
 </files>

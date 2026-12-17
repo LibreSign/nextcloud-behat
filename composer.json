@@ -31,6 +31,10 @@
     },
     "require": {
         "php": ">=8.3",
+        "ext-dom": "*",
+        "ext-libxml": "*",
+        "ext-posix": "*",
+        "ext-simplexml": "*",
         "guzzlehttp/guzzle": "^7.10 || ^8.0",
         "behat/behat": "^4.0",
         "libresign/behat-builtin-extension": "^1.0",
