@@ -282,6 +282,29 @@ class NextcloudApiContext implements Context {
 	 */
 	#[Given('user :user sends WebDAV :method to :path')]
 	public function sendWebDavRequest(string $user, string $method, string $path, DocString|string|null $body = null, array $headers = []): void {
+		if ($body !== null) {
+			$body = $this->parseText($body instanceof DocString ? $body->getContent() : $body);
+		}
+		$this->sendRawWebDavRequest($user, $method, $path, $body, $headers);
+	}
+
+	/**
+	 * Upload a file from the app repository, byte for byte. The source is
+	 * relative to the app root dir.
+	 */
+	#[Given('user :user uploads file :source to :path')]
+	public function userUploadsFileTo(string $user, string $source, string $path): void {
+		$sourcePath = static::findParentDirContainingFile('appinfo') . DIRECTORY_SEPARATOR . $source;
+		Assert::file($sourcePath, self::safeAssertionMessage('File to upload not found: ' . $sourcePath));
+		$content = file_get_contents($sourcePath);
+		Assert::string($content, self::safeAssertionMessage('Could not read the file to upload: ' . $sourcePath));
+
+		$this->sendRawWebDavRequest($user, 'PUT', $path, $content);
+		$statusCode = $this->response->getStatusCode();
+		Assert::inArray($statusCode, [201, 204], self::safeAssertionMessage('Failed to upload ' . $source . ' to ' . $path . ', got HTTP status ' . $statusCode));
+	}
+
+	private function sendRawWebDavRequest(string $user, string $method, string $path, ?string $body = null, array $headers = []): void {
 		$method = strtoupper(trim($method));
 		Assert::inArray($method, ['DELETE', 'PUT', 'PROPFIND', 'GET', 'HEAD', 'MOVE', 'COPY', 'MKCOL'], 'Unsupported WebDAV method');
 
@@ -297,7 +320,7 @@ class NextcloudApiContext implements Context {
 		$url = '/remote.php/dav/files/' . rawurlencode($user) . '/' . $path;
 		$options = ['headers' => ['Accept' => 'application/xml'] + $headers];
 		if ($body !== null) {
-			$options['body'] = $this->parseText($body instanceof DocString ? $body->getContent() : $body);
+			$options['body'] = $body;
 		}
 		$this->sendRequest($method, $url, null, [], $options);
 	}

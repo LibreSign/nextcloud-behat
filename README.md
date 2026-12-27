@@ -63,6 +63,8 @@ Given guest :guest exists
 Given /^set the display name of user "([^"]*)" to "([^"]*)"$/
 Given /^set the email of user "([^"]*)" to "([^"]*)"$/
 Given sending :verb to ocs :url
+Given user :user sends WebDAV :method to :path
+Given user :user uploads file :source to :path
 Given /^set the custom http header "([^"]*)" with "([^"]*)" as value to next request$/
 Given the response should have a status code :code
 Given fetch field :path from previous JSON response
@@ -108,6 +110,14 @@ Before the command is executed, the following placeholders will be replaced:
 | -------------------- | ---------------------- |
 | `<appRootDir>`       | your app root dir      |
 | `<nextcloudRootDir>` | The Nextcloud root dir |
+
+### Step: `user :user uploads file :source to :path`
+
+`:source` is relative to your app root dir. The file is sent as it is, without replacing placeholders:
+
+```gherkin
+Given user "admin" uploads file "tests/fixtures/document.pdf" to "Documents/document.pdf"
+```
 
 ### Step: `fetch field :path from previous JSON response`
 
