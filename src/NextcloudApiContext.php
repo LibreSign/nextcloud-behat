@@ -267,6 +267,7 @@ class NextcloudApiContext implements Context {
 			[$fullUrl, $options] = $this->beforeRequest($fullUrl, $options);
 			$options = $this->normalizePayloadForRequest($verb, $options);
 			$this->requestOptions = $options;
+			/** @psalm-suppress TaintedSSRF Step URLs are built from previous responses on purpose */
 			$this->response = $client->request($verb, $fullUrl, $options);
 		} catch (ClientException $ex) {
 			$this->response = $ex->getResponse();
